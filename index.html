@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>токсик бебра</title>
+
+  <!-- Подключение шрифтов Montserrat и Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --toxic-duration: 3.5s;
+      --toxic-glow-opacity: 0.7;
+      --toxic-glow-blur: 38px;
+      --gold-shimmer: 5s;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #050806;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* Токсичный неоново-зелёный переливающийся градиент */
+    .toxic-text {
+      font-family: 'Montserrat', sans-serif;
+      background: linear-gradient(
+        90deg,
+        #39ff14,
+        #00ff66,
+        #ccff00,
+        #00e676,
+        #76ff03,
+        #39ff14
+      );
+      background-size: 250% 250%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: toxicFlow var(--toxic-duration) ease-in-out infinite;
+      user-select: none;
+    }
+
+    /* Размытое токсичное свечение позади заголовка */
+    .toxic-glow {
+      font-family: 'Montserrat', sans-serif;
+      background: linear-gradient(
+        90deg,
+        #39ff14,
+        #00ff66,
+        #ccff00,
+        #00e676,
+        #76ff03,
+        #39ff14
+      );
+      background-size: 250% 250%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: blur(var(--toxic-glow-blur));
+      opacity: var(--toxic-glow-opacity);
+      animation: toxicFlow var(--toxic-duration) ease-in-out infinite;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .paused {
+      animation-play-state: paused !important;
+    }
+
+    @keyframes toxicFlow {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    /* Золотая металлическая рамка с переливом в правом верхнем углу */
+    .gold-frame-outer {
+      position: relative;
+      padding: 4px;
+      border-radius: 18px;
+      background: linear-gradient(
+        135deg,
+        #7a5410 0%,
+        #f9e27d 20%,
+        #d4af37 40%,
+        #fff3b0 50%,
+        #aa771c 70%,
+        #f9e27d 90%,
+        #7a5410 100%
+      );
+      background-size: 300% 300%;
+      animation: goldShimmer var(--gold-shimmer) ease-in-out infinite;
+      box-shadow:
+        0 0 24px rgba(212, 175, 55, 0.35),
+        0 12px 30px rgba(0, 0, 0, 0.85),
+        inset 0 0 8px rgba(255, 243, 176, 0.6);
+    }
+
+    .gold-frame-inner {
+      position: relative;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 236, 153, 0.65);
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #2b123b 0%, #0d0b10 68%, #070709 100%);
+    }
+
+    /* Декоративные золотые уголки внутри рамки */
+    .gold-corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: #fde68a;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0.85;
+    }
+
+    @keyframes goldShimmer {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    /* Стилизация ползунков */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(57, 255, 20, 0.16);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #4ade80;
+      margin-top: -5px;
+      box-shadow: 0 0 12px rgba(57, 255, 20, 0.85);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full text-white flex flex-col justify-between items-center relative selection:bg-emerald-500/30">
+
+  <!-- Фоновое токсичное радиальное свечение -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden flex items-center justify-center z-0">
+    <div id="ambient-toxic-orb" class="w-[75vw] h-[75vw] max-w-[720px] max-h-[720px] rounded-full bg-radial from-emerald-500/15 via-lime-500/5 to-transparent bg-emerald-500/10 blur-3xl transition-opacity duration-300"></div>
+  </div>
+
+  <!-- Полноэкранный HTML5 Canvas для тумана и дымки от надписи -->
+  <canvas id="fog-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+  <!-- Верхняя панель: индикатор слева и карточка в золотой рамке в правом верхнем углу -->
+  <header class="w-full pt-4 px-4 sm:pt-6 sm:px-6 flex items-start justify-between z-30">
+    <!-- Ненавязчивый индикатор статуса -->
+    <div class="px-3.5 py-1.5 rounded-full bg-emerald-950/50 border border-emerald-500/25 backdrop-blur-md text-[11px] sm:text-xs font-medium tracking-wider uppercase text-emerald-300/90 flex items-center gap-2 shadow-lg">
+      <span id="status-dot" class="w-2 h-2 rounded-full bg-lime-400 animate-pulse shadow-[0_0_8px_#a3e635]"></span>
+      <span id="status-label">Токсичный туман</span>
+    </div>
+
+    <!-- Карточка в правом верхнем углу в золотой рамке -->
+    <aside aria-label="Карточка в золотой рамке" class="gold-frame-outer group transition-transform duration-300 hover:scale-[1.03]">
+      <div class="gold-frame-inner w-[158px] h-[238px] sm:w-[196px] sm:h-[296px] flex flex-col items-center justify-between p-3 text-center select-none">
+        
+        <!-- Декоративные золотые уголки -->
+        <span class="gold-corner top-1.5 left-1.5 border-t-2 border-l-2 rounded-tl-sm"></span>
+        <span class="gold-corner top-1.5 right-1.5 border-t-2 border-r-2 rounded-tr-sm"></span>
+        <span class="gold-corner bottom-1.5 left-1.5 border-b-2 border-l-2 rounded-bl-sm"></span>
+        <span class="gold-corner bottom-1.5 right-1.5 border-b-2 border-r-2 rounded-br-sm"></span>
+
+        <!-- Если пользователь положил 3019.jpg рядом с index.html на GitHub Pages или загрузил фото вручную, оно отобразится поверх -->
+        <img
+          id="custom-photo"
+          src="3019.jpg"
+          alt="Фото в золотой рамке"
+          class="absolute inset-0 w-full h-full object-cover z-10 hidden"
+          onload="this.classList.remove('hidden')"
+          onerror="this.classList.add('hidden')"
+        />
+
+        <!-- Стилизованный бейдж серии 400 дней (по мотивам скриншота, отображается по умолчанию если 3019.jpg не найден) -->
+        <div id="streak-badge-fallback" class="relative z-0 w-full h-full flex flex-col items-center justify-between py-1.5">
+          <!-- Верхний заголовок -->
+          <div class="space-y-1 mt-1">
+            <p class="text-[11px] sm:text-[13px] font-bold text-white leading-tight drop-shadow">
+              Новый значок серии!
+            </p>
+            <p class="text-[9px] sm:text-[10.5px] text-zinc-300/90 leading-snug px-1">
+              Вы общались с <span class="text-white font-semibold">сын тазика<sup class="text-[7px]">46</sup></span><br/>
+              <span class="text-fuchsia-200 font-semibold">400 дн. подряд.</span>
+            </p>
+          </div>
+
+          <!-- Фиолетово-розовое пламя с лентой 400 (SVG) -->
+          <div class="relative flex items-center justify-center my-auto w-28 h-28 sm:w-36 sm:h-36">
+            <!-- Фоновое фиолетовое свечение -->
+            <div class="absolute inset-2 rounded-full bg-fuchsia-600/35 blur-xl"></div>
+            <svg viewBox="0 0 200 200" class="w-full h-full relative z-10 drop-shadow-[0_0_14px_rgba(217,70,239,0.65)]">
+              <defs>
+                <linearGradient id="flameGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#a855f7" />
+                  <stop offset="55%" stop-color="#d946ef" />
+                  <stop offset="100%" stop-color="#f472b6" />
+                </linearGradient>
+                <linearGradient id="innerFlameGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#f5d0fe" />
+                  <stop offset="100%" stop-color="#ffffff" />
+                </linearGradient>
+                <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#9333ea" />
+                  <stop offset="50%" stop-color="#c026d3" />
+                  <stop offset="100%" stop-color="#9333ea" />
+                </linearGradient>
+              </defs>
+
+              <!-- Язык пламени -->
+              <path
+                d="M102 22 C118 46, 146 68, 146 106 C146 136, 125 156, 100 156 C75 156, 54 136, 54 106 C54 84, 66 66, 76 54 C75 68, 82 76, 88 76 C84 56, 92 38, 102 22 Z"
+                fill="url(#flameGrad)"
+              />
+              <!-- Внутреннее светлое ядро огня -->
+              <path
+                d="M100 84 C112 98, 120 110, 120 124 C120 138, 111 146, 100 146 C89 146, 80 138, 80 124 C80 110, 88 98, 100 84 Z"
+                fill="url(#innerFlameGrad)"
+                opacity="0.92"
+              />
+
+              <!-- Лента под число 400 -->
+              <polygon points="34,126 56,122 56,154 34,150 43,138" fill="#7e22ce" />
+              <polygon points="166,126 144,122 144,154 166,150 157,138" fill="#7e22ce" />
+              <rect x="48" y="118" width="104" height="38" rx="10" fill="url(#ribbonGrad)" stroke="#f0abfc" stroke-width="2" />
+
+              <!-- Цифра 400 -->
+              <text
+                x="100"
+                y="146"
+                text-anchor="middle"
+                fill="#ffffff"
+                font-family="Montserrat, sans-serif"
+                font-weight="900"
+                font-size="28"
+                letter-spacing="1"
+              >
+                400
+              </text>
+            </svg>
+          </div>
+
+          <!-- Нижняя акцентная плашка в стиле интерфейса -->
+          <div class="w-full px-2 py-1 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 text-[9px] sm:text-[10px] font-semibold text-white shadow">
+            Серия 400 дней
+          </div>
+        </div>
+
+        <!-- Кнопка выбора своего фото с устройства (появляется при наведении/тапе на рамку) -->
+        <label
+          for="photo-upload"
+          title="Загрузить своё фото в рамку"
+          class="absolute bottom-2 right-2 z-20 px-2 py-1 rounded-lg bg-black/75 hover:bg-black/95 border border-amber-300/50 text-[10px] text-amber-200 font-medium cursor-pointer opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity backdrop-blur-sm"
+        >
+          Фото
+        </label>
+        <input
+          id="photo-upload"
+          type="file"
+          accept="image/*"
+          class="hidden"
+        />
+      </div>
+    </aside>
+  </header>
+
+  <!-- Центральный блок с надписью "токсик бебра", от которой поднимается туман -->
+  <main class="flex-1 flex flex-col items-center justify-center px-4 w-full z-20 text-center pointer-events-none">
+    <div id="text-anchor" class="relative inline-flex items-center justify-center py-6 pointer-events-auto">
+      <!-- Слой токсичного размытого свечения -->
+      <span
+        id="glow-layer"
+        aria-hidden="true"
+        class="toxic-glow absolute inset-0 flex items-center justify-center text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-black tracking-tight leading-none text-center px-2"
+      >
+        токсик бебра
+      </span>
+
+      <!-- Основной четкий текст с неоново-зелёным переливом -->
+      <h1
+        id="main-text"
+        class="toxic-text relative text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-black tracking-tight leading-none text-center px-2 transition-transform duration-300 hover:scale-[1.02]"
+      >
+        токсик бебра
+      </h1>
+    </div>
+  </main>
+
+  <!-- Нижняя панель управления туманом и свечением -->
+  <footer class="w-full pb-5 px-4 flex justify-center z-30">
+    <div class="w-full max-w-xl rounded-2xl bg-zinc-950/80 border border-emerald-500/20 backdrop-blur-xl p-4 sm:p-5 shadow-[0_10px_40px_rgba(0,0,0,0.85)] flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6">
+      
+      <!-- Кнопка Пауза / Старт -->
+      <button
+        id="toggle-btn"
+        type="button"
+        class="w-full sm:w-auto min-w-[130px] px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-400/30 text-sm font-semibold text-emerald-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
+        aria-label="Пауза или запуск анимации"
+      >
+        <svg id="icon-pause" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <svg id="icon-play" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z"></path>
+        </svg>
+        <span id="toggle-text">Пауза</span>
+      </button>
+
+      <!-- Ползунки густоты тумана и токсичного свечения -->
+      <div class="w-full flex flex-col sm:flex-row items-center gap-4 flex-1">
+        
+        <!-- Плотность тумана -->
+        <div class="w-full flex flex-col gap-1.5">
+          <div class="flex justify-between text-xs text-emerald-300/80 font-medium">
+            <span>Туман</span>
+            <span id="fog-value" class="text-emerald-100">100%</span>
+          </div>
+          <input
+            id="fog-slider"
+            type="range"
+            min="20"
+            max="200"
+            step="10"
+            value="100"
+            aria-label="Плотность тумана"
+            class="w-full"
+          />
+        </div>
+
+        <!-- Яркость токсичного свечения -->
+        <div class="w-full flex flex-col gap-1.5">
+          <div class="flex justify-between text-xs text-emerald-300/80 font-medium">
+            <span>Свечение</span>
+            <span id="glow-value" class="text-emerald-100">70%</span>
+          </div>
+          <input
+            id="glow-slider"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value="70"
+            aria-label="Яркость свечения"
+            class="w-full"
+          />
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <!-- Скрипт генерации токсичного тумана (Canvas) и управления элементами -->
+  <script>
+    window.addEventListener('load', () => {
+      try {
+        const root = document.documentElement;
+        const canvas = document.getElementById('fog-canvas');
+        const ctx = canvas.getContext('2d');
+        const textAnchor = document.getElementById('text-anchor');
+        const mainText = document.getElementById('main-text');
+        const glowLayer = document.getElementById('glow-layer');
+        const ambientOrb = document.getElementById('ambient-toxic-orb');
+
+        const toggleBtn = document.getElementById('toggle-btn');
+        const toggleText = document.getElementById('toggle-text');
+        const iconPause = document.getElementById('icon-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const statusDot = document.getElementById('status-dot');
+        const statusLabel = document.getElementById('status-label');
+
+        const fogSlider = document.getElementById('fog-slider');
+        const fogValue = document.getElementById('fog-value');
+        const glowSlider = document.getElementById('glow-slider');
+        const glowValue = document.getElementById('glow-value');
+
+        const photoUpload = document.getElementById('photo-upload');
+        const customPhoto = document.getElementById('custom-photo');
+
+        let isPaused = false;
+        let fogMultiplier = 1.0; // 1.0 = 100% плотности
+        let particles = [];
+        let animationFrameId = null;
+
+        // Загрузка локального фото пользователем в золотую рамку
+        photoUpload.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            customPhoto.src = event.target.result;
+            customPhoto.classList.remove('hidden');
+          };
+          reader.readAsDataURL(file);
+        });
+
+        // Адаптивный размер Canvas под экран
+        function resizeCanvas() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Получение текущих координат надписи "токсик бебра" для испускания тумана
+        function getTextBounds() {
+          const rect = textAnchor.getBoundingClientRect();
+          return {
+            left: rect.left + rect.width * 0.08,
+            right: rect.right - rect.width * 0.08,
+            top: rect.top + rect.height * 0.25,
+            bottom: rect.bottom - rect.height * 0.25,
+            width: rect.width * 0.84,
+            height: rect.height * 0.5
+          };
+        }
+
+        // Класс частицы токсичного дыма/тумана
+        class FogParticle {
+          constructor() {
+            this.reset(true);
+          }
+
+          reset(initial = false) {
+            const bounds = getTextBounds();
+            this.x = bounds.left + Math.random() * Math.max(bounds.width, 40);
+            this.y = bounds.top + Math.random() * Math.max(bounds.height, 20);
+
+            // Если начальная инициализация, распределяем часть клубов выше надписи
+            if (initial) {
+              this.y -= Math.random() * 140;
+            }
+
+            this.radius = 28 + Math.random() * 54;
+            this.growth = 0.25 + Math.random() * 0.45;
+            this.vx = (Math.random() - 0.5) * 0.75;
+            this.vy = -(0.45 + Math.random() * 1.15); // Поднимается вверх от текста
+            this.wobblePhase = Math.random() * Math.PI * 2;
+            this.wobbleSpeed = 0.015 + Math.random() * 0.025;
+
+            this.life = initial ? Math.random() * 0.8 : 0;
+            this.maxLife = 1.0;
+            this.decay = 0.004 + Math.random() * 0.005;
+
+            // Оттенки токсичного зелёного и лаймового тумана
+            const palettes = [
+              { r: 57, g: 255, b: 20 },   // Неоновый зелёный
+              { r: 16, g: 185, b: 129 },  // Изумрудный
+              { r: 132, g: 204, b: 22 },  // Кислотно-лаймовый
+              { r: 34, g: 197, b: 94 }    // Ярко-зелёный
+            ];
+            this.color = palettes[Math.floor(Math.random() * palettes.length)];
+            this.peakAlpha = (0.06 + Math.random() * 0.08);
+          }
+
+          update() {
+            this.wobblePhase += this.wobbleSpeed;
+            this.x += this.vx + Math.sin(this.wobblePhase) * 0.45;
+            this.y += this.vy;
+            this.radius += this.growth;
+            this.life += this.decay;
+
+            if (this.life >= this.maxLife || this.y + this.radius < -50) {
+              this.reset(false);
+            }
+          }
+
+          draw(context) {
+            // Плавное появление и растворение клуба тумана
+            const progress = this.life / this.maxLife;
+            const envelope = Math.sin(progress * Math.PI);
+            const alpha = Math.max(0, envelope * this.peakAlpha * Math.min(fogMultiplier, 1.5));
+
+            if (alpha <= 0.001) return;
+
+            const grad = context.createRadialGradient(
+              this.x,
+              this.y,
+              this.radius * 0.08,
+              this.x,
+              this.y,
+              this.radius
+            );
+
+            grad.addColorStop(0, `rgba(${this.color.r}, ${this.color.g}, ${this.color.b}, ${alpha})`);
+            grad.addColorStop(0.55, `rgba(${this.color.r}, ${this.color.g}, ${this.color.b}, ${alpha * 0.45})`);
+            grad.addColorStop(1, `rgba(${this.color.r}, ${this.color.g}, ${this.color.b}, 0)`);
+
+            context.fillStyle = grad;
+            context.beginPath();
+            context.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            context.fill();
+          }
+        }
+
+        // Синхронизация количества частиц тумана с ползунком плотности
+        function syncParticleCount() {
+          const baseCount = window.innerWidth < 640 ? 45 : 75;
+          const targetCount = Math.round(baseCount * fogMultiplier);
+
+          while (particles.length < targetCount) {
+            particles.push(new FogParticle());
+          }
+          if (particles.length > targetCount) {
+            particles.length = targetCount;
+          }
+        }
+        syncParticleCount();
+
+        // Главный цикл отрисовки тумана
+        function animateFog() {
+          if (!isPaused) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'screen';
+
+            for (let i = 0; i < particles.length; i++) {
+              particles[i].update();
+              particles[i].draw(ctx);
+            }
+
+            ctx.globalCompositeOperation = 'source-over';
+          }
+          animationFrameId = requestAnimationFrame(animateFog);
+        }
+        animateFog();
+
+        // Пауза / Запуск анимации
+        toggleBtn.addEventListener('click', () => {
+          isPaused = !isPaused;
+          mainText.classList.toggle('paused', isPaused);
+          glowLayer.classList.toggle('paused', isPaused);
+
+          if (isPaused) {
+            toggleText.textContent = 'Старт';
+            iconPause.classList.add('hidden');
+            iconPlay.classList.remove('hidden');
+            statusDot.classList.remove('bg-lime-400', 'animate-pulse');
+            statusDot.classList.add('bg-amber-400');
+            statusLabel.textContent = 'На паузе';
+          } else {
+            toggleText.textContent = 'Пауза';
+            iconPlay.classList.add('hidden');
+            iconPause.classList.remove('hidden');
+            statusDot.classList.remove('bg-amber-400');
+            statusDot.classList.add('bg-lime-400', 'animate-pulse');
+            statusLabel.textContent = 'Токсичный туман';
+          }
+        });
+
+        // Изменение плотности тумана
+        fogSlider.addEventListener('input', (e) => {
+          const percent = parseInt(e.target.value, 10);
+          fogMultiplier = percent / 100;
+          fogValue.textContent = `${percent}%`;
+          syncParticleCount();
+        });
+
+        // Изменение яркости токсичного свечения
+        glowSlider.addEventListener('input', (e) => {
+          const percent = parseInt(e.target.value, 10);
+          const opacity = (percent / 100).toFixed(2);
+          const blur = Math.round(18 + (percent / 100) * 38);
+          root.style.setProperty('--toxic-glow-opacity', opacity);
+          root.style.setProperty('--toxic-glow-blur', `${blur}px`);
+          ambientOrb.style.opacity = opacity;
+          glowValue.textContent = `${percent}%`;
+        });
+      } catch (err) {
+        console.error('Ошибка при запуске анимации:', err);
+      }
+    });
+  </script>
+</body>
+</html>
